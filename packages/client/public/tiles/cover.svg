@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 260" width="400" height="260">
+  <defs>
+    <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#144961"/><stop offset="100%" stop-color="#0d3142"/></linearGradient>
+    <radialGradient id="sun" cx="72%" cy="28%" r="45%"><stop offset="0%" stop-color="#f7c85c" stop-opacity="0.45"/><stop offset="100%" stop-color="#f7c85c" stop-opacity="0"/></radialGradient>
+  </defs>
+  <rect width="400" height="260" fill="url(#sea)"/>
+  <rect width="400" height="260" fill="url(#sun)"/>
+  <rect x="96" y="34" width="208" height="192" rx="18" fill="#dfc48d" stroke="#6f4a24" stroke-width="5"/>
+  <rect x="112" y="50" width="176" height="160" rx="10" fill="#edd7a6" stroke="#b58d4f" stroke-width="2"/>
+  <rect x="152" y="102" width="96" height="60" rx="8" fill="#8b4f21" stroke="#3a1e09" stroke-width="4"/>
+  <path d="M152 114 Q200 78 248 114 Z" fill="#a8622b" stroke="#3a1e09" stroke-width="4"/>
+  <rect x="192" y="112" width="16" height="20" rx="3" fill="#f2ba32" stroke="#5c3a04" stroke-width="2.5"/>
+  <circle cx="132" cy="186" r="16" fill="#d63b2f" stroke="#59140e" stroke-width="3.5"/>
+  <circle cx="268" cy="186" r="16" fill="#f2b729" stroke="#694a05" stroke-width="3.5"/>
+  <circle cx="268" cy="74" r="18" fill="#f2ba32" stroke="#784b06" stroke-width="3"/>
+  <text x="268" y="81" text-anchor="middle" font-family="serif" font-weight="bold" font-size="20" fill="#523202">5</text>
+  <text x="200" y="246" text-anchor="middle" font-family="serif" font-weight="bold" font-size="22" fill="#f5dfb1">ШАКАЛ</text>
+</svg>
