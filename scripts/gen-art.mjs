@@ -77,11 +77,11 @@ const tiles = {
     <path d="M74 38 Q84 32 94 38" fill="none" stroke="#6e8c45" stroke-width="3" stroke-linecap="round"/>
   `, '#e2cfa0'),
 
-  arrow_1s: svgWrap(arrowHead(0, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
+  arrow_1s: svgWrap(arrowHead(90, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
   arrow_1d: svgWrap(arrowHead(45, 44) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
-  arrow_2s: svgWrap(arrowHead(0, 42) + arrowHead(180, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
+  arrow_2s: svgWrap(arrowHead(90, 42) + arrowHead(270, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
   arrow_2d: svgWrap(arrowHead(45, 42) + arrowHead(225, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
-  arrow_3: svgWrap(arrowHead(315, 42) + arrowHead(45, 42) + arrowHead(180, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
+  arrow_3: svgWrap(arrowHead(315, 42) + arrowHead(90, 42) + arrowHead(180, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
   arrow_4s: svgWrap(arrowHead(0, 40) + arrowHead(90, 40) + arrowHead(180, 40) + arrowHead(270, 40) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
   arrow_4d: svgWrap(arrowHead(45, 42) + arrowHead(135, 42) + arrowHead(225, 42) + arrowHead(315, 42) + `<circle cx="60" cy="60" r="7" fill="#3b2314"/>`),
 

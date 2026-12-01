@@ -93,6 +93,18 @@ export function HomePage({ onOpenRules, onNavigate }: HomeProps) {
             onClick={() => {
               localStorage.setItem('jackal-local-count', String(count));
               localStorage.setItem('jackal-local-start', String(startSeat));
+              localStorage.setItem('jackal-local-bots', '1');
+              localStorage.removeItem('jackal-local');
+              onNavigate('#/local');
+            }}
+          >
+            Играть с ботами
+          </button>
+          <button
+            onClick={() => {
+              localStorage.setItem('jackal-local-count', String(count));
+              localStorage.setItem('jackal-local-start', String(startSeat));
+              localStorage.setItem('jackal-local-bots', '0');
               localStorage.removeItem('jackal-local');
               onNavigate('#/local');
             }}

@@ -37,6 +37,13 @@ interface OnlineStatePayload {
   game: ReturnType<typeof view> | null;
 }
 
+interface LocalBundle {
+  state: GameState;
+  prev?: GameState;
+  botSeats?: number[];
+  botRng?: number;
+}
+
 function LocalGame({
   onOpenRules,
   onLeaveHome,
@@ -47,18 +54,23 @@ function LocalGame({
   const search = new URLSearchParams(window.location.search);
   const autoplay = Number(search.get('autoplay') || 0);
   const nocurtain = search.has('nocurtain') || autoplay > 0;
+  const queryBots = search.get('bots') === '1';
 
-  const [bundle, setBundle] = useState<{ state: GameState; prev?: GameState }>(() => {
+  const [bundle, setBundle] = useState<LocalBundle>(() => {
     const saved = localStorage.getItem('jackal-local');
     if (saved) {
       try {
-        return JSON.parse(saved) as { state: GameState; prev?: GameState };
+        return JSON.parse(saved) as LocalBundle;
       } catch {
         // fallback to new game
       }
     }
     const count = Math.min(4, Math.max(2, Number(localStorage.getItem('jackal-local-count') || 2)));
-    const names = Array.from({ length: count }, (_, i) => `Капитан ${i + 1}`);
+    const vsBots = queryBots || localStorage.getItem('jackal-local-bots') === '1';
+    const botSeats = vsBots ? Array.from({ length: count - 1 }, (_, i) => i + 1) : [];
+    const names = vsBots
+      ? ['Вы', ...Array.from({ length: count - 1 }, (_, i) => `Бот ${i + 1}`)]
+      : Array.from({ length: count }, (_, i) => `Капитан ${i + 1}`);
     const rawStart = Number(localStorage.getItem('jackal-local-start') || 0);
     const startSeat = Number.isFinite(rawStart) ? Math.min(count - 1, Math.max(0, Math.trunc(rawStart))) : 0;
     // Для обычной игры поле каждый раз новое; фиксированный seed оставляем только автоплею для UI-проверок.
@@ -76,23 +88,52 @@ function LocalGame({
         s = apply(s, step.action, active.id);
       }
     }
-    return { state: s };
+    return { state: s, botSeats, botRng: s.rngState };
   });
 
   const [curtainSeat, setCurtainSeat] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
 
+  const botSeats = bundle.botSeats ?? [];
+  const isVsBots = botSeats.length > 0;
+  const isBotTurn = isVsBots && !bundle.state.gameover && botSeats.includes(bundle.state.currentSeat);
+
   useEffect(() => {
     localStorage.setItem('jackal-local', JSON.stringify(bundle));
   }, [bundle]);
+
+  // Автоматический ход ботов в режиме игры против ботов
+  useEffect(() => {
+    if (!isBotTurn) return;
+    const timer = window.setTimeout(() => {
+      setBundle((cur) => {
+        const curBots = cur.botSeats ?? [];
+        if (cur.state.gameover || !curBots.includes(cur.state.currentSeat)) return cur;
+        try {
+          const active = cur.state.players[cur.state.currentSeat];
+          const step = chooseBotAction(cur.state, active.id, cur.botRng ?? cur.state.rngState);
+          const next = apply(cur.state, step.action, active.id);
+          return {
+            ...cur,
+            state: next,
+            botRng: step.nextRngState,
+          };
+        } catch {
+          return cur;
+        }
+      });
+    }, 380);
+    return () => window.clearTimeout(timer);
+  }, [isBotTurn, bundle.state.turn, bundle.state.currentSeat, bundle.state.pending?.type, bundle.state.eventSeq]);
 
   const handleAction = (action: GameAction) => {
     setError(null);
     try {
       const before = bundle.state;
-      const next = apply(before, action, String(before.currentSeat));
-      setBundle({ state: next, prev: before });
-      if (!nocurtain && !next.gameover && next.currentSeat !== before.currentSeat) {
+      const actorSeat = action.type === 'manual' && isVsBots ? 0 : before.currentSeat;
+      const next = apply(before, action, String(actorSeat));
+      setBundle((cur) => ({ ...cur, state: next, prev: before }));
+      if (!isVsBots && !nocurtain && !next.gameover && next.currentSeat !== before.currentSeat) {
         setCurtainSeat(next.currentSeat);
       }
     } catch (err) {
@@ -102,11 +143,12 @@ function LocalGame({
 
   const handleUndo = () => {
     if (!bundle.prev) return;
-    setBundle({ state: bundle.prev });
+    setBundle((cur) => (cur.prev ? { ...cur, state: cur.prev, prev: undefined } : cur));
     setCurtainSeat(null);
   };
 
-  const gameView = view(bundle.state, String(bundle.state.currentSeat));
+  const mySeat = isVsBots ? 0 : bundle.state.currentSeat;
+  const gameView = view(bundle.state, String(mySeat));
 
   return (
     <>
@@ -184,7 +226,9 @@ function OnlineRoom({
         localStorage.removeItem(storageKey);
         setSeatKey(null);
       }
-      setPayload(data);
+      setPayload((prev) =>
+        !prev || prev.matchID !== data.matchID || data.revision >= prev.revision ? data : prev,
+      );
     } catch {
       setError('Нет связи с сервером');
     }
@@ -218,7 +262,9 @@ function OnlineRoom({
               localStorage.removeItem(storageKey);
               setSeatKey(null);
             }
-            setPayload(msg);
+            setPayload((prev) =>
+              !prev || prev.matchID !== msg.matchID || msg.revision >= prev.revision ? msg : prev,
+            );
           } else if (msg.type === 'error') {
             setError(msg.error);
           } else if (msg.type === 'deleted') {
@@ -255,7 +301,15 @@ function OnlineRoom({
         method: 'POST',
         headers: { 'content-type': 'application/json', authorization: `Bearer ${seatKey}` },
         body: JSON.stringify({ action, revision: payload.revision }),
-      }).then(() => fetchView());
+      })
+        .then(async (res) => {
+          if (!res.ok) {
+            const data = (await res.json().catch(() => ({}))) as { error?: string };
+            setError(data.error || 'Недопустимое действие');
+          }
+          return fetchView();
+        })
+        .catch(() => setError('Нет связи с сервером'));
     }
   };
 

@@ -162,7 +162,8 @@ export type ManualAction =
   | { type: 'manual'; op: 'nextTurn' }
   | { type: 'manual'; op: 'setCoins'; seat: number; delta: number }
   | { type: 'manual'; op: 'movePirate'; seat: number; pirate: number; to: Coord }
-  | { type: 'manual'; op: 'revivePirate'; seat: number; pirate: number; to: Coord };
+  | { type: 'manual'; op: 'revivePirate'; seat: number; pirate: number; to: Coord }
+  | { type: 'manual'; op: 'moveShip'; seat: number; dir: -1 | 1 };
 
 export type GameAction = MoveAction | ShipAction | ChooseAction | ResurrectAction | PassAction | ManualAction;
 

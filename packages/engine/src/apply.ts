@@ -171,6 +171,7 @@ function resolveArrival(
   carryingCoin: boolean,
   visited: string[],
   coinFrom: Coord | null = null,
+  fromPlane = false,
 ): boolean {
   // Возвращает true, если цепочка завершена (нет pending)
   const [r, c] = to;
@@ -297,7 +298,7 @@ function resolveArrival(
     return false;
   }
 
-  if (tile.kind === 'ice') {
+  if (tile.kind === 'ice' && !fromPlane) {
     let nr = r + dr;
     let nc = c + dc;
     if (!isInBounds(nr, nc)) {
@@ -557,6 +558,11 @@ function resolveArrival(
 
 function applyManual(state: GameState, player: PlayerState, action: Extract<GameAction, { type: 'manual' }>): GameState {
   if (action.op === 'nextTurn') {
+    if (state.pending?.carryingCoin) {
+      const origin = state.pending.coinFrom ?? state.pending.at;
+      const originTile = state.tiles[keyOf(origin[0], origin[1])];
+      if (originTile) originTile.coins += 1;
+    }
     state.pending = null;
     state.currentSeat = (state.currentSeat + 1) % state.players.length;
     state.turn += 1;
@@ -569,6 +575,38 @@ function applyManual(state: GameState, player: PlayerState, action: Extract<Game
     target.coins = nextCoins;
     pushLog(state, `[Ручное управление] ${player.name} изменил монеты игрока ${target.name} на ${nextCoins}.`);
     emitEvent(state, 'manual', player.name, `${player.name} изменил счёт монет вручную.`);
+  } else if (action.op === 'moveShip') {
+    const target = state.players[action.seat];
+    if (!target) throw new Error('Некорректный игрок');
+    const dir = action.dir === -1 ? -1 : 1;
+    const oldR = target.ship.r;
+    const oldC = target.ship.c;
+    const pos = target.ship.side === 'top' || target.ship.side === 'bottom' ? oldC : oldR;
+    const nextPos = pos + dir;
+    if (nextPos < 2 || nextPos > 10) {
+      throw new Error('Корабль уже у края берега');
+    }
+    if (target.ship.side === 'top' || target.ship.side === 'bottom') {
+      target.ship.c = nextPos;
+    } else {
+      target.ship.r = nextPos;
+    }
+    const newR = target.ship.r;
+    const newC = target.ship.c;
+    for (const pi of target.pirates) {
+      if (!pi.alive) continue;
+      if (pi.r === oldR && pi.c === oldC) {
+        pi.r = newR;
+        pi.c = newC;
+      } else if (pi.r === newR && pi.c === newC) {
+        pi.inSea = false;
+      }
+    }
+    pushLog(state, `[Ручное управление] ${player.name} сдвинул корабль игрока ${target.name}.`);
+    emitEvent(state, 'manual', player.name, `${player.name} сдвинул корабль вручную.`, {
+      from: [oldR, oldC],
+      to: [newR, newC],
+    });
   } else if (action.op === 'movePirate') {
     const target = state.players[action.seat];
     const pirate = target?.pirates[action.pirate];
@@ -670,6 +708,7 @@ export function apply(
       pending.carryingCoin,
       pending.visited,
       pending.coinFrom,
+      pending.type === 'plane',
     );
     if (finished) {
       advanceTurn(next);

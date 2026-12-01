@@ -34,7 +34,7 @@ export const TILE_DEFS: Record<TileKind, TileDef> = {
     name: 'Стрелка (прямая)',
     description: 'Пират не останавливается и сразу шагает на соседнюю клетку по стрелке.',
     count: 3,
-    arrowDirs: [[-1, 0]],
+    arrowDirs: [[0, 1]],
     rotatable: true,
   },
   arrow_1d: {
@@ -50,7 +50,7 @@ export const TILE_DEFS: Record<TileKind, TileDef> = {
     name: 'Двойная стрелка (прямая)',
     description: 'Пират выбирает одно из двух противоположных прямых направлений и сразу шагает туда.',
     count: 3,
-    arrowDirs: [[-1, 0], [1, 0]],
+    arrowDirs: [[0, -1], [0, 1]],
     rotatable: true,
   },
   arrow_2d: {
@@ -63,10 +63,10 @@ export const TILE_DEFS: Record<TileKind, TileDef> = {
   },
   arrow_3: {
     kind: 'arrow_3',
-    name: 'Тройная стрелка (вилка)',
-    description: 'Пират выбирает одну из трёх стрелок (две вперёд по диагонали и одна прямо назад).',
+    name: 'Тройная стрелка',
+    description: 'Пират выбирает одну из трёх стрелок (одна по диагонали и две прямые под прямым углом).',
     count: 3,
-    arrowDirs: [[-1, -1], [-1, 1], [1, 0]],
+    arrowDirs: [[-1, -1], [0, 1], [1, 0]],
     rotatable: true,
   },
   arrow_4s: {

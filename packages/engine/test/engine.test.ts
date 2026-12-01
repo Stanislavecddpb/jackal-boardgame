@@ -78,7 +78,7 @@ describe('Шакал: особые клетки и правила', () => {
     // Ставим пирата 0 на (2,6) и двойную прямую стрелку на (3,6)
     s.players[0].pirates[0].r = 2;
     s.players[0].pirates[0].c = 6;
-    setTile(s, 3, 6, 'arrow_2s', 0); // [-1, 0] и [1, 0]
+    setTile(s, 3, 6, 'arrow_2s', 90); // базовое [0,-1],[0,1], 90° -> [-1,0],[1,0]
 
     s = apply(s, { type: 'move', pirate: 0, to: [3, 6] }, '0');
     expect(s.pending?.type).toBe('arrow');
@@ -92,13 +92,32 @@ describe('Шакал: особые клетки и правила', () => {
     expect(s.currentSeat).toBe(1);
   });
 
+  it('базовые направления стрелок соответствуют оригинальным тайлам', () => {
+    // arrow_1s (rot=0) -> вправо [0, 1]
+    let s1 = cleanState(2);
+    s1.players[0].pirates[0].r = 4;
+    s1.players[0].pirates[0].c = 5;
+    setTile(s1, 4, 6, 'arrow_1s', 0);
+    s1 = apply(s1, { type: 'move', pirate: 0, to: [4, 6] }, '0');
+    expect([s1.players[0].pirates[0].r, s1.players[0].pirates[0].c]).toEqual([4, 7]);
+
+    // arrow_3 (rot=0) -> вверх-влево [-1,-1], вправо [0,1], вниз [1,0]
+    let s3 = cleanState(2);
+    s3.players[0].pirates[0].r = 4;
+    s3.players[0].pirates[0].c = 5;
+    setTile(s3, 4, 6, 'arrow_3', 0);
+    s3 = apply(s3, { type: 'move', pirate: 0, to: [4, 6] }, '0');
+    expect(s3.pending?.type).toBe('arrow');
+    expect(s3.pending?.options).toEqual([[3, 5], [4, 7], [5, 6]]);
+  });
+
   it('цикл стрелок приводит к гибели пирата', () => {
     let s = cleanState(2);
     s.players[0].pirates[0].r = 2;
     s.players[0].pirates[0].c = 6;
-    // (3,6) -> вниз (1,0), (4,6) -> вверх (-1,0)
-    setTile(s, 3, 6, 'arrow_1s', 180);
-    setTile(s, 4, 6, 'arrow_1s', 0);
+    // (3,6) -> вниз (1,0) [rot=90], (4,6) -> вверх (-1,0) [rot=270]
+    setTile(s, 3, 6, 'arrow_1s', 90);
+    setTile(s, 4, 6, 'arrow_1s', 270);
 
     s = apply(s, { type: 'move', pirate: 0, to: [3, 6] }, '0');
     expect(s.players[0].pirates[0].alive).toBe(false);
@@ -134,7 +153,7 @@ describe('Шакал: особые клетки и правила', () => {
     let s2 = cleanState(2);
     s2.players[0].pirates[0].r = 3;
     s2.players[0].pirates[0].c = 6;
-    setTile(s2, 4, 6, 'arrow_1s', 180);
+    setTile(s2, 4, 6, 'arrow_1s', 90);
     setTile(s2, 5, 6, 'crocodile');
     s2 = apply(s2, { type: 'move', pirate: 0, to: [4, 6] }, '0');
     expect(s2.players[0].pirates[0].alive).toBe(false);
@@ -322,7 +341,7 @@ describe('Шакал: особые клетки и правила', () => {
     // Стрелка сбрасывает пирата игрока 0 прямо на корабль игрока 1 (12, 6)
     s.players[0].pirates[0].r = 10;
     s.players[0].pirates[0].c = 6;
-    setTile(s, 11, 6, 'arrow_1s', 180);
+    setTile(s, 11, 6, 'arrow_1s', 90);
     s = apply(s, { type: 'move', pirate: 0, to: [11, 6] }, '0');
     expect(s.players[0].pirates[0].alive).toBe(false);
 
@@ -345,7 +364,7 @@ describe('Шакал: особые клетки и правила', () => {
     s.players[0].pirates[0].r = 2;
     s.players[0].pirates[0].c = 6;
     setTile(s, 2, 6, 'empty_1', 0, true, 1);
-    setTile(s, 3, 6, 'arrow_1s', 180);
+    setTile(s, 3, 6, 'arrow_1s', 90);
     setTile(s, 4, 6, 'fortress');
     s = apply(s, { type: 'move', pirate: 0, to: [3, 6], withCoin: true }, '0');
     expect(s.players[0].pirates[0].r).toBe(4);
@@ -357,7 +376,7 @@ describe('Шакал: особые клетки и правила', () => {
     s2.players[0].pirates[0].r = 2;
     s2.players[0].pirates[0].c = 6;
     setTile(s2, 2, 6, 'empty_1', 0, true, 1);
-    setTile(s2, 3, 6, 'arrow_1s', 180);
+    setTile(s2, 3, 6, 'arrow_1s', 90);
     setTile(s2, 4, 6, 'chest_2', 0, false);
     s2 = apply(s2, { type: 'move', pirate: 0, to: [3, 6], withCoin: true }, '0');
     expect(s2.tiles[keyOf(4, 6)].open).toBe(true);
@@ -370,7 +389,7 @@ describe('Шакал: особые клетки и правила', () => {
     s.players[0].pirates[0].r = 2;
     s.players[0].pirates[0].c = 6;
     setTile(s, 2, 6, 'empty_1', 0, true, 1);
-    setTile(s, 3, 6, 'arrow_2s', 0);
+    setTile(s, 3, 6, 'arrow_2s', 90);
     setTile(s, 4, 6, 'fortress');
     s = apply(s, { type: 'move', pirate: 0, to: [3, 6], withCoin: true }, '0');
     expect(s.pending?.type).toBe('arrow');
@@ -385,7 +404,7 @@ describe('Шакал: особые клетки и правила', () => {
     s.players[0].pirates[0].r = 2;
     s.players[0].pirates[0].c = 6;
     setTile(s, 2, 6, 'empty_1', 0, true, 1);
-    setTile(s, 3, 6, 'arrow_1s', 180);
+    setTile(s, 3, 6, 'arrow_1s', 90);
     setTile(s, 4, 6, 'empty_1');
     s = apply(s, { type: 'move', pirate: 0, to: [3, 6], withCoin: true }, '0');
     expect(s.players[0].pirates[0].r).toBe(4);
@@ -398,13 +417,45 @@ describe('Шакал: особые клетки и правила', () => {
     s.players[0].pirates[0].r = 2;
     s.players[0].pirates[0].c = 6;
     setTile(s, 2, 6, 'empty_1');
-    setTile(s, 3, 6, 'arrow_1s', 180);
+    setTile(s, 3, 6, 'arrow_1s', 90);
     setTile(s, 4, 6, 'fortress');
     s.players[1].pirates[0].r = 4;
     s.players[1].pirates[0].c = 6;
     s = apply(s, { type: 'move', pirate: 0, to: [3, 6] }, '0');
     expect(s.players[0].pirates[0].alive).toBe(false);
     expect(s.players[1].pirates[0].alive).toBe(true);
+  });
+
+  it('прилёт на лёд на самолёте останавливает пирата на льду', () => {
+    let s = cleanState(2);
+    s.players[0].pirates[0].r = 2;
+    s.players[0].pirates[0].c = 6;
+    setTile(s, 3, 6, 'plane');
+    setTile(s, 9, 9, 'ice');
+    s = apply(s, { type: 'move', pirate: 0, to: [3, 6] }, '0');
+    s = apply(s, { type: 'choose', to: [9, 9] }, '0');
+    expect([s.players[0].pirates[0].r, s.players[0].pirates[0].c]).toEqual([9, 9]);
+    expect(s.players[0].pirates[0].inSea).toBe(false);
+  });
+
+  it('ручное управление: сдвиг корабля и передача хода с возвратом монеты', () => {
+    let s = cleanState(2);
+    s = apply(s, { type: 'manual', op: 'moveShip', seat: 0, dir: 1 }, '0');
+    expect(s.players[0].ship.c).toBe(7);
+    expect(s.players[0].pirates[0].c).toBe(7);
+
+    // Передача хода во время pending с монетой не теряет монету
+    s.players[0].pirates[0].r = 2;
+    s.players[0].pirates[0].c = 6;
+    setTile(s, 2, 6, 'empty_1', 0, true, 1);
+    setTile(s, 3, 6, 'arrow_2s', 90);
+    s = apply(s, { type: 'move', pirate: 0, to: [3, 6], withCoin: true }, '0');
+    expect(s.pending?.carryingCoin).toBe(true);
+    expect(s.tiles[keyOf(2, 6)].coins).toBe(0);
+    s = apply(s, { type: 'manual', op: 'nextTurn' }, '0');
+    expect(s.pending).toBeNull();
+    expect(s.tiles[keyOf(2, 6)].coins).toBe(1);
+    expect(s.currentSeat).toBe(1);
   });
 });
 

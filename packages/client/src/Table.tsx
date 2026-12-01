@@ -6,7 +6,7 @@ import {
   type GameView,
   type ViewTile,
 } from '@jackal/engine';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Board } from './Board.tsx';
 import { tileAssetUrl } from './tiles.ts';
 
@@ -40,6 +40,7 @@ export function TableView({
   const [showResults, setShowResults] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
   const [splash, setSplash] = useState<{ title: string; text: string } | null>(null);
+  const splashTimerRef = useRef<number | null>(null);
   const [waitLong, setWaitLong] = useState(false);
 
   const canAct =
@@ -79,14 +80,20 @@ export function TableView({
       const title =
         ev.type === 'death' ? 'Потеря пирата!' : ev.type === 'plane' ? 'Полёт на самолёте!' : 'Выстрел из пушки!';
       setSplash({ title, text: ev.text });
-      const t2 = window.setTimeout(() => setSplash(null), 2200);
-      return () => {
-        window.clearTimeout(t1);
-        window.clearTimeout(t2);
-      };
+      if (splashTimerRef.current) window.clearTimeout(splashTimerRef.current);
+      splashTimerRef.current = window.setTimeout(() => {
+        setSplash(null);
+        splashTimerRef.current = null;
+      }, 2000);
     }
     return () => window.clearTimeout(t1);
   }, [game.lastEvent?.seq]);
+
+  useEffect(() => {
+    return () => {
+      if (splashTimerRef.current) window.clearTimeout(splashTimerRef.current);
+    };
+  }, []);
 
   const activePlayer = game.players[game.currentSeat];
   const selectedPirateObj = selectedPirate !== null ? activePlayer?.pirates[selectedPirate] : null;
@@ -188,7 +195,7 @@ export function TableView({
                   <span className={`player-swatch color-${p.color}`} title={COLOR_NAMES_RU[p.color]} />
                   <span className="player-name">
                     {p.name}
-                    {game.mySeat === p.seat ? ' (вы)' : ''}
+                    {game.mySeat === p.seat && p.name !== 'Вы' ? ' (вы)' : ''}
                   </span>
                 </div>
                 <div className="player-stats">
@@ -244,7 +251,9 @@ export function TableView({
             )}
             {manualMovePirate && (
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
-                <span>Нажмите клетку для перестановки пирата</span>
+                <span>
+                  Кликните любую клетку: {game.players[manualMovePirate.seat]?.name} — пират #{manualMovePirate.pirate + 1}
+                </span>
                 <button onClick={() => setManualMovePirate(null)}>Отмена</button>
               </div>
             )}
@@ -253,29 +262,95 @@ export function TableView({
 
         {manualOpen && mode !== 'watch' && (
           <div className="manual-box">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
               <strong>Ручное управление</strong>
-              <button disabled={!canUndo} onClick={onUndo}>Отменить ход</button>
+              <div className="side-btns">
+                <button disabled={!canUndo} onClick={onUndo}>Отменить ход</button>
+                <button onClick={() => onAction({ type: 'manual', op: 'nextTurn' })}>Передать ход</button>
+              </div>
             </div>
-            <div className="side-btns">
-              <button onClick={() => onAction({ type: 'manual', op: 'nextTurn' })}>Передать ход</button>
-            </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              {game.players.map((p) => (
-                <div key={p.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
-                  <span>{p.name}:</span>
-                  <div className="side-btns">
-                    <button onClick={() => onAction({ type: 'manual', op: 'setCoins', seat: p.seat, delta: -1 })}>−1 🪙</button>
-                    <button onClick={() => onAction({ type: 'manual', op: 'setCoins', seat: p.seat, delta: 1 })}>+1 🪙</button>
-                    <button
-                      onClick={() => setManualMovePirate({ seat: p.seat, pirate: 0 })}
-                      title="Переставить первого пирата"
-                    >
-                      Двинуть #1
-                    </button>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              {game.players.map((p) => {
+                const horiz = p.ship.side === 'top' || p.ship.side === 'bottom';
+                const pos = horiz ? p.ship.c : p.ship.r;
+                return (
+                  <div
+                    key={p.id}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 4,
+                      paddingTop: 4,
+                      borderTop: '1px solid rgba(255,255,255,0.08)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 4 }}>
+                      <span style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 700 }}>
+                        <span className={`player-swatch color-${p.color}`} />
+                        {p.name}
+                      </span>
+                      <div className="side-btns">
+                        <button
+                          onClick={() => onAction({ type: 'manual', op: 'setCoins', seat: p.seat, delta: -1 })}
+                          disabled={p.coins <= 0}
+                          title="Убрать монету из трюма"
+                        >
+                          −1 🪙
+                        </button>
+                        <button
+                          onClick={() => onAction({ type: 'manual', op: 'setCoins', seat: p.seat, delta: 1 })}
+                          title="Добавить монету в трюм"
+                        >
+                          +1 🪙
+                        </button>
+                        <button
+                          disabled={pos <= 2}
+                          onClick={() => onAction({ type: 'manual', op: 'moveShip', seat: p.seat, dir: -1 })}
+                          title="Сдвинуть корабль"
+                        >
+                          {horiz ? '◀' : '▲'}
+                        </button>
+                        <button
+                          disabled={pos >= 10}
+                          onClick={() => onAction({ type: 'manual', op: 'moveShip', seat: p.seat, dir: 1 })}
+                          title="Сдвинуть корабль"
+                        >
+                          {horiz ? '▶' : '▼'}
+                        </button>
+                      </div>
+                    </div>
+                    <div className="side-btns">
+                      {p.pirates.map((pi) => {
+                        const isPicking =
+                          manualMovePirate?.seat === p.seat && manualMovePirate.pirate === pi.id;
+                        const status = !pi.alive
+                          ? ' ✕'
+                          : pi.trapped
+                            ? ' ⛓'
+                            : pi.drunkUntilTurn === p.turns
+                              ? ' 🍺'
+                              : '';
+                        return (
+                          <button
+                            key={pi.id}
+                            className={isPicking ? 'primary' : undefined}
+                            onClick={() =>
+                              setManualMovePirate(isPicking ? null : { seat: p.seat, pirate: pi.id })
+                            }
+                            title={
+                              pi.alive
+                                ? `Переставить пирата #${pi.id + 1} на любую клетку`
+                                : `Воскресить и поставить пирата #${pi.id + 1} на любую клетку`
+                            }
+                          >
+                            Пират #{pi.id + 1}{status}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         )}
@@ -283,7 +358,12 @@ export function TableView({
         <div className="inspector-box">
           {hoveredDef ? (
             <>
-              <img className="inspector-img" src={tileAssetUrl(hoveredDef.kind)} alt={hoveredDef.name} />
+              <img
+                className="inspector-img"
+                src={tileAssetUrl(hoveredDef.kind)}
+                alt={hoveredDef.name}
+                style={hoverTile?.rot ? { transform: `rotate(${hoverTile.rot}deg)` } : undefined}
+              />
               <div>
                 <div className="inspector-title">{hoveredDef.name}</div>
                 <div className="inspector-desc">{hoveredDef.description}</div>

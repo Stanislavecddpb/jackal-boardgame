@@ -687,6 +687,12 @@ export function createGameServer(options: ServerOptions = {}): JackalServerHandl
       } catch (err: unknown) {
         const message = err instanceof HttpError ? err.message : 'Ошибка выполнения хода';
         ws.send(JSON.stringify({ type: 'error', error: message }));
+        if (err instanceof HttpError && err.status === 409) {
+          const fresh = load(matchId);
+          if (fresh) {
+            ws.send(JSON.stringify(buildClientPayload(fresh, seatFromKey(sub.key, fresh))));
+          }
+        }
       }
     });
 

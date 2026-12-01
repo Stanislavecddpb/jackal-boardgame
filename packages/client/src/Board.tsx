@@ -59,6 +59,7 @@ export function Board({
     origY: number;
     moved: boolean;
   } | null>(null);
+  const suppressClickRef = useRef(false);
   const [newlyOpened, setNewlyOpened] = useState<Set<string>>(new Set());
   const prevOpenRef = useRef<Set<string> | null>(null);
 
@@ -87,7 +88,8 @@ export function Board({
     const el = stageRef.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
-    const padTop = 58;
+    const topBar = el.querySelector('.board-top-bar');
+    const padTop = topBar ? Math.ceil(topBar.getBoundingClientRect().height) + 18 : 58;
     const availW = Math.max(200, rect.width - 24);
     const availH = Math.max(200, rect.height - padTop - 16);
     const scale = Math.max(0.32, Math.min(1.4, Math.min(availW / BOARD_PX, availH / BOARD_PX)));
@@ -151,7 +153,11 @@ export function Board({
   };
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-    if ((e.target as HTMLElement).closest('button')) return;
+    suppressClickRef.current = false;
+    if ((e.target as HTMLElement).closest('button')) {
+      dragRef.current = null;
+      return;
+    }
     dragRef.current = {
       active: true,
       startX: e.clientX,
@@ -175,8 +181,13 @@ export function Board({
   };
 
   const handlePointerUp = () => {
-    if (dragRef.current) {
-      dragRef.current.active = false;
+    const wasMoved = Boolean(dragRef.current?.moved);
+    dragRef.current = null;
+    if (wasMoved) {
+      suppressClickRef.current = true;
+      window.setTimeout(() => {
+        suppressClickRef.current = false;
+      }, 0);
     }
   };
 
@@ -200,11 +211,9 @@ export function Board({
         (a): a is Extract<GameAction, { type: 'move' }> => a.type === 'move' && a.pirate === selectedPirate,
       );
       for (const act of candidates) {
+        if (Boolean(act.withCoin) !== withCoin) continue;
         const k = keyOf(act.to[0], act.to[1]);
-        const existing = map.get(k);
-        if (!existing || Boolean(act.withCoin) === withCoin) {
-          map.set(k, act);
-        }
+        map.set(k, act);
       }
     }
     return map;
@@ -246,8 +255,11 @@ export function Board({
 
   const onPirateClick = (e: React.MouseEvent, player: PlayerState, pirate: PirateState) => {
     e.stopPropagation();
-    if (dragRef.current?.moved) return;
-    if (manualMovePirate) return;
+    if (suppressClickRef.current) return;
+    if (manualMovePirate) {
+      onCellClick(pirate.r, pirate.c);
+      return;
+    }
     if (game.gameover) return;
     if (game.pending) {
       onNotice(
@@ -305,7 +317,7 @@ export function Board({
   };
 
   const onCellClick = (r: number, c: number) => {
-    if (dragRef.current?.moved) return;
+    if (suppressClickRef.current) return;
     if (manualMovePirate) {
       onAction({
         type: 'manual',
@@ -425,18 +437,19 @@ export function Board({
             const shipOwner = cellContents.shipByCell.get(k);
             const cellPirates = cellContents.piratesByCell.get(k) ?? [];
             const legalAct = legalMoveTargets.get(k);
-            const isLegal = Boolean(legalAct) || Boolean(manualMovePirate);
+            const isLegal = Boolean(legalAct);
+            const isManualTarget = Boolean(manualMovePirate);
             const isLastTarget = Boolean(game.lastEvent?.to && same(game.lastEvent.to, [r, c]));
             const isFresh = newlyOpened.has(k);
 
             let bgImg = tileAssetUrl('sea');
-            let bgTransform: string | undefined;
+            let tileRot = 0;
             if (isIsland && tile) {
               if (tile.closed) {
                 bgImg = tileAssetUrl('back');
               } else if (tile.kind) {
                 bgImg = tileAssetUrl(tile.kind);
-                if (tile.rot) bgTransform = `rotate(${tile.rot}deg)`;
+                tileRot = tile.rot ?? 0;
               }
             }
 
@@ -461,6 +474,7 @@ export function Board({
                 className={[
                   'cell',
                   isLegal ? 'legal-target' : '',
+                  isManualTarget ? 'manual-target' : '',
                   legalAct && game.pending ? 'legal-pending' : '',
                   isFresh ? 'just-opened' : '',
                   isLastTarget ? 'last-target' : '',
@@ -476,7 +490,7 @@ export function Board({
                   className="cell-bg"
                   src={bgImg}
                   alt={titleParts[0]}
-                  style={bgTransform ? { transform: bgTransform } : undefined}
+                  style={{ '--tile-rot': `${tileRot}deg` } as React.CSSProperties}
                 />
 
                 {shipOwner && (
