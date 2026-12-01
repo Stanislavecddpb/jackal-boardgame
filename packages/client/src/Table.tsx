@@ -36,6 +36,7 @@ export function TableView({
   const [hoverTile, setHoverTile] = useState<ViewTile | null>(null);
   const [highlightedSeat, setHighlightedSeat] = useState<number | null>(null);
   const [manualOpen, setManualOpen] = useState(false);
+  const [journalOpen, setJournalOpen] = useState(true);
   const [manualMovePirate, setManualMovePirate] = useState<{ seat: number; pirate: number } | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
@@ -386,11 +387,25 @@ export function TableView({
           )}
         </div>
 
-        <div className="journal-box" aria-label="Журнал партии">
-          <div className="journal-title">Журнал партии</div>
-          {game.log.map((line, i) => (
-            <div key={i} className="journal-line">{line}</div>
-          ))}
+        <div className={`journal-box ${journalOpen ? '' : 'collapsed'}`} aria-label="Журнал партии">
+          <div className="journal-header">
+            <div className="journal-title">Журнал партии</div>
+            <button
+              type="button"
+              className="journal-toggle"
+              aria-expanded={journalOpen}
+              onClick={() => setJournalOpen((v) => !v)}
+            >
+              {journalOpen ? 'Свернуть' : `Развернуть (${game.log.length})`}
+            </button>
+          </div>
+          {journalOpen && (
+            <div className="journal-list">
+              {game.log.map((line, i) => (
+                <div key={i} className="journal-line">{line}</div>
+              ))}
+            </div>
+          )}
         </div>
       </aside>
 

@@ -764,16 +764,39 @@ h3,
   border: 1px solid var(--border);
   border-radius: 10px;
   padding: 8px 10px;
-  overflow-y: auto;
-  scrollbar-width: thin;
-  scrollbar-color: var(--gold-dim) transparent;
+  display: flex;
+  flex-direction: column;
+}
+
+.journal-box.collapsed {
+  flex: 0 0 auto;
+}
+
+.journal-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
 }
 
 .journal-title {
   font-size: 13px;
   font-weight: 700;
   color: var(--gold);
-  margin-bottom: 6px;
+}
+
+.journal-toggle {
+  padding: 2px 8px;
+  font-size: 12px;
+}
+
+.journal-list {
+  flex: 1;
+  min-height: 0;
+  margin-top: 6px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--gold-dim) transparent;
 }
 
 .journal-line {
